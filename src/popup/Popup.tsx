@@ -228,7 +228,7 @@ export function Popup() {
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white">
             <KanbanSquare className="h-4 w-4" />
           </span>
-          <span className="text-sm font-bold tracking-tight">FocusKanban</span>
+          <span className="text-sm font-bold tracking-tight">Focus Hours</span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -323,7 +323,7 @@ export function Popup() {
       ) : !auth ? (
         <form onSubmit={handleLogin} className="flex flex-1 flex-col justify-center gap-3 p-5">
           <div>
-            <h1 className="text-base font-bold">Sign in to FocusKanban</h1>
+            <h1 className="text-base font-bold">Sign in to Focus Hours</h1>
             <p className="mt-0.5 text-xs text-slate-400">
               Start focus on any Kanban card and automatically block distracting sites.
             </p>
@@ -459,7 +459,7 @@ export function Popup() {
           <div className="flex-1 space-y-2 overflow-y-auto p-3">
             {visibleCards.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-400">
-                No cards in this view. Create cards in FocusKanban to start focusing!
+                No cards in this view. Create cards in Focus Hours to start focusing!
               </div>
             ) : (
               visibleCards.map((card) => {

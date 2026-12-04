@@ -89,7 +89,7 @@ export async function syncWithBackend(): Promise<ActiveFocus | null> {
     await applyFocusState(active);
     return active;
   } catch (error) {
-    console.warn('[FocusKanban] Sync with backend failed:', error);
+    console.warn('[Focus Hours] Sync with backend failed:', error);
     return getActiveFocusStorage();
   }
 }

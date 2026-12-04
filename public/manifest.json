@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "FocusKanban Blocker",
+  "name": "Focus Hours Blocker",
   "version": "1.0.0",
   "description": "List your Kanban cards, start deep focus sessions, and block distracting websites until your timer completes.",
   "permissions": [
@@ -18,7 +18,7 @@
     "128": "icon128.png"
   },
   "action": {
-    "default_title": "FocusKanban",
+    "default_title": "Focus Hours",
     "default_popup": "popup.html",
     "default_icon": {
       "128": "icon128.png"

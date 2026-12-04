@@ -99,7 +99,7 @@ export function BlockedPage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Go back to FocusKanban
+                Go back to Focus Hours
               </a>
 
               {!confirmEnd ? (
@@ -146,7 +146,7 @@ export function BlockedPage() {
               href={`${config.webUrl}/board`}
               className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"
             >
-              Open FocusKanban
+              Open Focus Hours
             </a>
           </div>
         )}

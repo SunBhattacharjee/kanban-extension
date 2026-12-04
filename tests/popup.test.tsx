@@ -57,7 +57,7 @@ describe('Popup', () => {
 
   it('shows sign in form when unauthenticated', async () => {
     render(<Popup />);
-    expect(await screen.findByText(/Sign in to FocusKanban/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Sign in to Focus Hours/i)).toBeInTheDocument();
   });
 
   it('lists Kanban cards and starts focus directly from the extension popup', async () => {

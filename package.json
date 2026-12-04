@@ -1,7 +1,7 @@
 {
   "name": "kanban-extension",
   "version": "1.0.0",
-  "description": "Chrome MV3 Focus Extension for FocusKanban — list cards, start focus, and block distracting websites",
+  "description": "Chrome MV3 Focus Extension for Focus Hours — list cards, start focus, and block distracting websites",
   "private": true,
   "type": "module",
   "scripts": {

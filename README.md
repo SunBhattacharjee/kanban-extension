@@ -1,6 +1,6 @@
 # kanban-extension
 
-Chrome Manifest V3 extension for **FocusKanban**.
+Chrome Manifest V3 extension for **Focus Hours**.
 
 ## Features
 - View your Kanban boards and cards directly in the Chrome toolbar popup.
@@ -21,4 +21,4 @@ npm run build
 1. Open `chrome://extensions` in Chrome / Brave / Arc / Edge.
 2. Enable **Developer mode** (top right).
 3. Click **Load unpacked** and select the `dist/` directory inside this repo.
-4. Pin **FocusKanban Blocker** to your toolbar, sign in, and start focusing!
+4. Pin **Focus Hours Blocker** to your toolbar, sign in, and start focusing!
