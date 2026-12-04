@@ -11,11 +11,11 @@ Chrome Manifest V3 extension for **Focus Hours**.
 
 ## Setup on Any Machine (Zero Node/Git Needed)
 
-1. Go to **Releases** on this GitHub repo (`latest`) and download **`focus-hours-extension.zip`**.
+1. Download [**`focus-hours-extension.zip`**](https://github.com/SunBhattacharjee/kanban-extension/releases/latest/download/focus-hours-extension.zip) (or grab it from the [**Releases**](https://github.com/SunBhattacharjee/kanban-extension/releases/latest) page).
 2. Unzip it (you'll get a `focus-hours-extension/` folder).
 3. Open `chrome://extensions` in Chrome / Brave / Arc / Edge and enable **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped `focus-hours-extension` folder.
-5. Pin **Focus Hours Blocker** to your toolbar and sign in with `sunbh03@gmail.com`!
+5. Pin **Focus Hours Blocker** to your toolbar and sign in with your **Focus Hours** account!
 
 ### Or Build Locally From Source
 
