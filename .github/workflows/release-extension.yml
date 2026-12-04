@@ -1,0 +1,53 @@
+name: Build & Release Extension
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm run test
+
+      - name: Build extension
+        run: npm run build
+
+      - name: Package focus-hours-extension.zip
+        run: |
+          mkdir -p release/focus-hours-extension
+          cp -R dist/. release/focus-hours-extension/
+          (cd release && zip -r ../focus-hours-extension.zip focus-hours-extension)
+
+      - name: Publish rolling "latest" GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest focus-hours-extension.zip --clobber
+            gh release edit latest --notes "Latest production build of Focus Hours Blocker (commit ${GITHUB_SHA::7}). Download, unzip, and load via chrome://extensions -> Load unpacked."
+          else
+            gh release create latest focus-hours-extension.zip \
+              --title "Focus Hours Blocker (Latest)" \
+              --notes "Latest production build of Focus Hours Blocker (commit ${GITHUB_SHA::7}). Download, unzip, and load via chrome://extensions -> Load unpacked."
+          fi
