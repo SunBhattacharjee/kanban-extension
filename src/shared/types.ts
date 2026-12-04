@@ -68,8 +68,8 @@ export interface ExtensionState {
 }
 
 export const DEFAULT_CONFIG: ExtensionConfig = {
-  apiUrl: 'http://localhost:4000',
-  webUrl: 'http://localhost:3000',
+  apiUrl: 'https://focus-hours-backend.vercel.app',
+  webUrl: 'https://focus-hours-frontend.vercel.app',
 };
 
 export type RuntimeMessage =

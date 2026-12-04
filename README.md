@@ -7,18 +7,18 @@ Chrome Manifest V3 extension for **Focus Hours**.
 - Click **Focus** on any card in the extension popup (or **Start Focus** in the web app) to activate blocking for that card's duration.
 - Automatically blocks configured distracting websites using `declarativeNetRequest` and redirects them to a calm **"Go focus on `<Card Title>`"** page with a live countdown.
 - Auto-unblocks and notifies you when the timer completes.
-- Configurable **Backend API URL** & **Web App URL** in popup settings for effortless migration from MacBook (`http://localhost:4000`) to Mac Mini.
+- Pre-configured out of the box with your live **Focus Hours** URLs (`https://focus-hours-backend.vercel.app` and `https://focus-hours-frontend.vercel.app`), still editable in popup ⚙️ Settings.
 
-## Build & Load in Chrome
+## Setup on Any Mac (MacBook or Mac Mini)
 
 ```bash
-npm install
-npm run typecheck
-npm run test
+git clone https://github.com/SunBhattacharjee/kanban-extension.git
+cd kanban-extension
+npm ci
 npm run build
 ```
 
 1. Open `chrome://extensions` in Chrome / Brave / Arc / Edge.
 2. Enable **Developer mode** (top right).
 3. Click **Load unpacked** and select the `dist/` directory inside this repo.
-4. Pin **Focus Hours Blocker** to your toolbar, sign in, and start focusing!
+4. Pin **Focus Hours Blocker** to your toolbar, sign in with `sunbh03@gmail.com`, and start focusing!
