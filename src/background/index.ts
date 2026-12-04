@@ -5,7 +5,12 @@ import {
   getConfig,
   setActiveFocusStorage,
 } from '../shared/storage';
-import type { ActiveFocus, RuntimeMessage } from '../shared/types';
+import {
+  IDLE_SYNC_INTERVAL_MINUTES,
+  activeFocusSchema,
+  type ActiveFocus,
+  type RuntimeMessage,
+} from '../shared/types';
 import { buildBlockingRules, findMatchedBlockedDomain } from './rules';
 
 const ALARM_FOCUS_END = 'fk_focus_end';
@@ -50,7 +55,46 @@ async function redirectOpenBlockedTabs(domains: readonly string[]): Promise<void
   }
 }
 
-export async function applyFocusState(active: ActiveFocus | null): Promise<void> {
+async function broadcastToWebTabs(
+  active: ActiveFocus | null,
+  excludeTabId?: number,
+): Promise<void> {
+  try {
+    const config = await getConfig();
+    const allowedOrigins = new Set<string>(['http://localhost:3000', 'http://127.0.0.1:3000']);
+    try {
+      allowedOrigins.add(new URL(config.webUrl).origin);
+    } catch {
+      // Ignore malformed custom webUrl
+    }
+
+    const tabs = await chrome.tabs.query({});
+    for (const tab of tabs) {
+      if (!tab.id || !tab.url || tab.id === excludeTabId) continue;
+      let tabOrigin: string;
+      try {
+        tabOrigin = new URL(tab.url).origin;
+      } catch {
+        continue;
+      }
+      if (allowedOrigins.has(tabOrigin)) {
+        await chrome.tabs
+          .sendMessage(tab.id, {
+            type: 'BROADCAST_STATE_CHANGED',
+            activeFocus: active,
+          })
+          .catch(() => undefined);
+      }
+    }
+  } catch {
+    // Best-effort UI notification
+  }
+}
+
+export async function applyFocusState(
+  active: ActiveFocus | null,
+  options: { broadcastToTabs?: boolean; excludeTabId?: number } = {},
+): Promise<void> {
   await setActiveFocusStorage(active);
   await chrome.alarms.clear(ALARM_FOCUS_END);
   await chrome.alarms.clear(ALARM_BADGE_TICK);
@@ -58,6 +102,9 @@ export async function applyFocusState(active: ActiveFocus | null): Promise<void>
   if (!active) {
     await replaceDynamicRules([]);
     await updateBadge(null);
+    if (options.broadcastToTabs) {
+      await broadcastToWebTabs(null, options.excludeTabId);
+    }
     return;
   }
 
@@ -66,6 +113,9 @@ export async function applyFocusState(active: ActiveFocus | null): Promise<void>
     await setActiveFocusStorage(null);
     await replaceDynamicRules([]);
     await updateBadge(null);
+    if (options.broadcastToTabs) {
+      await broadcastToWebTabs(null, options.excludeTabId);
+    }
     return;
   }
 
@@ -73,8 +123,13 @@ export async function applyFocusState(active: ActiveFocus | null): Promise<void>
   await redirectOpenBlockedTabs(active.blockedDomains);
   await updateBadge(active);
 
+  // Local-only timers: exact end alarm + 1-min local badge refresh (0 network calls)
   await chrome.alarms.create(ALARM_FOCUS_END, { when: endsAtMs });
   await chrome.alarms.create(ALARM_BADGE_TICK, { periodInMinutes: 1 });
+
+  if (options.broadcastToTabs) {
+    await broadcastToWebTabs(active, options.excludeTabId);
+  }
 }
 
 export async function syncWithBackend(): Promise<ActiveFocus | null> {
@@ -94,26 +149,36 @@ export async function syncWithBackend(): Promise<ActiveFocus | null> {
   }
 }
 
-async function ensureSyncAlarm(): Promise<void> {
-  const existing = await chrome.alarms.get(ALARM_SYNC);
-  if (!existing) {
-    await chrome.alarms.create(ALARM_SYNC, { periodInMinutes: 1 });
-  }
+async function ensureIdleSyncAlarm(): Promise<void> {
+  // Always recreate on install/startup so updated interval takes effect cleanly
+  await chrome.alarms.clear(ALARM_SYNC);
+  await chrome.alarms.create(ALARM_SYNC, { periodInMinutes: IDLE_SYNC_INTERVAL_MINUTES });
 }
 
 chrome.runtime.onInstalled.addListener(() => {
-  void ensureSyncAlarm();
+  void ensureIdleSyncAlarm();
   void syncWithBackend();
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  void ensureSyncAlarm();
+  void ensureIdleSyncAlarm();
   void syncWithBackend();
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM_SYNC) {
-    void syncWithBackend();
+    // Skip network sync when signed out or already tracking an unexpired local focus session
+    void (async () => {
+      const [auth, current] = await Promise.all([getAuth(), getActiveFocusStorage()]);
+      if (!auth) return;
+      if (current && new Date(current.session.ends_at).getTime() > Date.now()) {
+        return;
+      }
+      const next = await syncWithBackend();
+      if (next) {
+        await broadcastToWebTabs(next);
+      }
+    })();
     return;
   }
 
@@ -125,7 +190,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM_FOCUS_END) {
     void (async () => {
       const prev = await getActiveFocusStorage();
-      await applyFocusState(null);
+      await applyFocusState(null, { broadcastToTabs: true });
       try {
         await extensionApi.stopFocus('completed');
       } catch {
@@ -143,7 +208,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   }
 });
 
-chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message: RuntimeMessage, sender, sendResponse) => {
   void (async () => {
     try {
       switch (message.type) {
@@ -161,24 +226,45 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResp
           sendResponse({ ok: true, activeFocus });
           return;
         }
+        case 'APPLY_FOCUS_STATE': {
+          const auth = await getAuth();
+          if (!auth) {
+            await applyFocusState(null);
+            sendResponse({ ok: true, activeFocus: null });
+            return;
+          }
+          const parsed = activeFocusSchema.nullable().safeParse(message.activeFocus);
+          if (!parsed.success) {
+            // Fallback to authoritative sync if payload shape differs
+            const activeFocus = await syncWithBackend();
+            sendResponse({ ok: true, activeFocus });
+            return;
+          }
+          await applyFocusState(parsed.data, {
+            broadcastToTabs: true,
+            excludeTabId: sender.tab?.id,
+          });
+          sendResponse({ ok: true, activeFocus: parsed.data });
+          return;
+        }
         case 'START_FOCUS': {
           const activeFocus = await extensionApi.startFocus(
             message.cardId,
             message.durationMinutes,
           );
-          await applyFocusState(activeFocus);
+          await applyFocusState(activeFocus, { broadcastToTabs: true });
           sendResponse({ ok: true, activeFocus });
           return;
         }
         case 'STOP_FOCUS': {
           await extensionApi.stopFocus(message.outcome);
-          await applyFocusState(null);
+          await applyFocusState(null, { broadcastToTabs: true });
           sendResponse({ ok: true });
           return;
         }
         case 'LOGOUT': {
           await extensionApi.logout();
-          await applyFocusState(null);
+          await applyFocusState(null, { broadcastToTabs: true });
           sendResponse({ ok: true });
           return;
         }

@@ -17,29 +17,33 @@ export const boardSchema = z.object({
 });
 export type Board = z.infer<typeof boardSchema>;
 
-export const cardSchema = z.object({
-  id: z.string().uuid(),
-  board_id: z.string().uuid(),
-  title: z.string(),
-  description: z.string(),
-  status: cardStatusSchema,
-  due_date: z.string().nullable(),
-  tags: z.array(z.string()),
-  duration_minutes: z.number().int().min(1).max(480),
-  total_focused_seconds: z.number().int().min(0),
-});
+export const cardSchema = z
+  .object({
+    id: z.string().uuid(),
+    board_id: z.string().uuid(),
+    title: z.string(),
+    description: z.string(),
+    status: cardStatusSchema,
+    due_date: z.string().nullable(),
+    tags: z.array(z.string()),
+    duration_minutes: z.number().int().min(1).max(480),
+    total_focused_seconds: z.number().int().min(0),
+  })
+  .passthrough();
 export type Card = z.infer<typeof cardSchema>;
 
-export const focusSessionSchema = z.object({
-  id: z.string().uuid(),
-  card_id: z.string().uuid(),
-  status: z.enum(['active', 'completed', 'cancelled']),
-  duration_minutes: z.number().int(),
-  started_at: z.string(),
-  ends_at: z.string(),
-  ended_at: z.string().nullable(),
-  source: z.enum(['web', 'extension']),
-});
+export const focusSessionSchema = z
+  .object({
+    id: z.string().uuid(),
+    card_id: z.string().uuid(),
+    status: z.enum(['active', 'completed', 'cancelled']),
+    duration_minutes: z.number().int(),
+    started_at: z.string(),
+    ends_at: z.string(),
+    ended_at: z.string().nullable(),
+    source: z.enum(['web', 'extension']),
+  })
+  .passthrough();
 export type FocusSession = z.infer<typeof focusSessionSchema>;
 
 export const activeFocusSchema = z.object({
@@ -72,8 +76,11 @@ export const DEFAULT_CONFIG: ExtensionConfig = {
   webUrl: 'https://focus-hours-frontend.vercel.app',
 };
 
+export const IDLE_SYNC_INTERVAL_MINUTES = 10;
+
 export type RuntimeMessage =
   | { type: 'SYNC_NOW' }
+  | { type: 'APPLY_FOCUS_STATE'; activeFocus: ActiveFocus | null }
   | { type: 'GET_STATE' }
   | { type: 'START_FOCUS'; cardId: string; durationMinutes?: number }
   | { type: 'STOP_FOCUS'; outcome: 'completed' | 'cancelled' }
